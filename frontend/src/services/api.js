@@ -134,6 +134,42 @@ export const adminService = {
   }
 };
 
+// NEW: RFQ Service
+export const rfqService = {
+  // Get all RFQs
+  getRfqs: async () => {
+    const response = await api.get('/submitted-rfqs');
+    return response.data;
+  },
+
+  // Get single RFQ
+  getRfq: async (id) => {
+    const response = await api.get(`/submitted-rfqs/${id}`);
+    return response.data;
+  },
+
+  // Submit new RFQ
+  submitRfq: async (formData) => {
+    const response = await api.post('/submitted-rfqs', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  },
+
+  // Buyer stats
+  getBuyerStats: async (buyerId) => {
+    const response = await api.get(`/buyer-stats/${buyerId}`);
+    return response.data;
+  },
+
+  // File download URL helper
+  getFileUrl: (filePath) => {
+    return `${API_BASE_URL}/download?file_path=${encodeURIComponent(filePath)}`;
+  }
+};
+
 // Cost Version Service - UPDATED FOR NEW SCHEMA
 export const costVersionService = {
   // Save new cost version with all operation costs
@@ -194,4 +230,16 @@ export const miscellaneousCostsService = {
   }
 };
 
+export const authService = {
+  signup: async (userData) => {
+    const response = await api.post('/users/signup/', userData);
+    return response.data;
+  },
+  signin: async (credentials) => {
+    const response = await api.post('/users/signin/', credentials);
+    return response.data;
+  },
+};
+
 export default api;
+

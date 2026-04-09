@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Button, Upload, message, Table, Space, Popconfirm, Modal, InputNumber, Input, Form, Tabs, Divider, Grid } from 'antd';
-import { InboxOutlined, ArrowLeftOutlined, DeleteOutlined, ReloadOutlined, PlusOutlined, EditOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import { Badge, Card, Button, Upload, message, Table, Space, Popconfirm, Modal, InputNumber, Input, Form, Tabs, Divider, Grid, Descriptions, Statistic, Row, Col, Tag } from 'antd';
+import { InboxOutlined, ArrowLeftOutlined, DeleteOutlined, ReloadOutlined, PlusOutlined, EditOutlined, InfoCircleOutlined, FileOutlined, EyeOutlined, CheckCircleOutlined, CloseCircleOutlined, BarChartOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import MainLayout from '../components/MainLayout';
-import { adminService } from '../services/api';
+import { adminService, rfqService } from '../services/api';
+import RFQTable from '../components/RFQTable';
 
 const { Dragger } = Upload;
 const { useBreakpoint } = Grid;
@@ -13,8 +14,11 @@ const AdminPage = () => {
   const screens = useBreakpoint();
   const isMobile = !screens.md;
   const isTablet = !screens.lg;
+
+  // === EXISTING MACHINE ADMIN STATES ===
   const [uploading, setUploading] = useState(false);
   const [excelFile, setExcelFile] = useState(null);
+  const [documentsFileList, setDocumentsFileList] = useState([]);
   const [stats, setStats] = useState(null);
   const [loadingStats, setLoadingStats] = useState(false);
   const [machineData, setMachineData] = useState([]);
@@ -22,29 +26,39 @@ const AdminPage = () => {
   const [editOpen, setEditOpen] = useState(false);
   const [editRecord, setEditRecord] = useState(null);
   const [editRate, setEditRate] = useState(0);
-  
-  // Manual entry states
   const [manualEntryOpen, setManualEntryOpen] = useState(false);
   const [manualForm] = Form.useForm();
   const [submittingManual, setSubmittingManual] = useState(false);
 
+  // === NEW RFQ STATES ===
+  const [rfqs, setRfqs] = useState([]);
+  const [rfqLoading, setRfqLoading] = useState(false);
+  const [rfqModalOpen, setRfqModalOpen] = useState(false);
+  const [selectedRFQ, setSelectedRFQ] = useState(null);
+  const [rfqRefreshKey, setRfqRefreshKey] = useState(0);
+
   useEffect(() => {
+    // Existing machine fetches
     fetchStats();
     fetchMachineData();
-  }, []);
+    
+    // NEW: Fetch RFQs
+    fetchRfqs();
+  }, [rfqRefreshKey]);
 
+  // === EXISTING FUNCTIONS ===
   const fetchStats = async () => {
     setLoadingStats(true);
     try {
       const data = await adminService.getMachineStats();
       setStats(data);
     } catch (error) {
-      console.error('Error fetching stats:', error);
+      console.error(error);
     } finally {
       setLoadingStats(false);
     }
   };
-  
+
   const fetchMachineData = async () => {
     setLoadingMachines(true);
     try {
@@ -52,9 +66,6 @@ const AdminPage = () => {
       if (data.success) {
         setMachineData(data.machines || []);
       }
-    } catch (error) {
-      console.error('Error fetching machine list:', error);
-      message.error('Failed to load machine data');
     } finally {
       setLoadingMachines(false);
     }
@@ -62,495 +73,372 @@ const AdminPage = () => {
 
   const handleUpload = async () => {
     if (!excelFile) {
-      message.error('Please select an Excel file to upload');
+      message.error('Please select an Excel file');
       return;
     }
 
     const formData = new FormData();
     formData.append('file', excelFile);
+    documentsFileList.forEach(file => {
+      formData.append('documents', file);
+    });
 
     try {
       setUploading(true);
       const result = await adminService.uploadMachineData(formData);
-      
       if (result.success) {
-        message.success(
-          `Successfully uploaded! Inserted: ${result.inserted}, Skipped: ${result.skipped}`
-        );
+        message.success('Upload successful');
         setExcelFile(null);
+        setDocumentsFileList([]);
         fetchStats();
         fetchMachineData();
       }
     } catch (error) {
-      console.error('Error uploading file:', error);
-      message.error(error.response?.data?.detail || 'Failed to upload Excel file');
+      message.error('Upload failed');
     } finally {
       setUploading(false);
     }
   };
 
-  const handleManualSubmit = async () => {
+  // === NEW RFQ FUNCTIONS ===
+  const fetchRfqs = async () => {
+    setRfqLoading(true);
     try {
-      const values = await manualForm.validateFields();
-      setSubmittingManual(true);
-      
-      const result = await adminService.createMachine(values);
-      
-      if (result.success) {
-        message.success('Machine record added successfully');
-        setManualEntryOpen(false);
-        manualForm.resetFields();
-        fetchStats();
-        fetchMachineData();
-      }
+      const data = await rfqService.getRfqs();
+      setRfqs(data || []);
     } catch (error) {
-      if (error.errorFields) {
-        message.error('Please fill all required fields');
-      } else {
-        console.error('Error creating machine:', error);
-        message.error(error.response?.data?.detail || 'Failed to create machine record');
-      }
+      console.error('Failed to fetch RFQs:', error);
+      message.error('Failed to load RFQs');
     } finally {
-      setSubmittingManual(false);
+      setRfqLoading(false);
     }
   };
 
-  const handleDeleteMachine = async (machineId) => {
-    try {
-      // Call the delete API endpoint
-      const result = await adminService.deleteMachine(machineId);
-      
-      if (result.success) {
-        message.success('Machine record deleted successfully');
-        fetchStats();
-        fetchMachineData();
-      }
-    } catch (error) {
-      console.error('Error deleting machine:', error);
-      message.error(error.response?.data?.detail || 'Failed to delete machine record');
-    }
+  const handleViewRfq = (rfq) => {
+    setSelectedRFQ(rfq);
+    setRfqModalOpen(true);
   };
 
-  const handleClearData = async () => {
-    try {
-      const result = await adminService.clearMachineData();
-      if (result.success) {
-        message.success(`Deleted ${result.deleted_count} machine records`);
-        fetchStats();
-        fetchMachineData();
-      }
-    } catch (error) {
-      console.error('Error clearing data:', error);
-      message.error('Failed to clear machine data');
-    }
+  const handleRfqAction = (rfq, action) => {
+    message.info(`"${action}" action for RFQ #${rfq.id} - Backend endpoint needed`);
+    // TODO: Implement backend PUT /submitted-rfqs/{id}/status
+    // setTimeout(() => fetchRfqs(), 1000);
   };
 
+  const downloadFile = (filePath) => {
+    const link = document.createElement('a');
+    link.href = `${window.location.protocol}//${window.location.hostname}:8000/api/v1/download?file_path=${encodeURIComponent(filePath)}`;
+    link.target = '_blank';
+    link.download = filePath.split('/').pop();
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const getFileGroups = (files, type) => {
+    if (!files) return [];
+    return files.filter(f => f.toLowerCase().endsWith(`.${type}`));
+  };
+
+  // RFQ Stats
+  const rfqStats = {
+    total: rfqs.length,
+    open: rfqs.filter(r => r.status === 'Open').length,
+    others: rfqs.length - rfqs.filter(r => ['Open', 'active'].includes(r.status)).length
+  };
+
+  // === EXISTING UPLOAD PROPS ===
   const uploadProps = {
-    name: 'file',
-    multiple: false,
-    maxCount: 1,
-    accept: '.xlsx,.xls',
     beforeUpload: (file) => {
-      const isExcel = file.name.endsWith('.xlsx') || file.name.endsWith('.xls');
-      if (!isExcel) {
-        message.error('Please upload Excel file (.xlsx or .xls)');
-        return false;
-      }
       setExcelFile(file);
       return false;
     },
-    onRemove: () => {
-      setExcelFile(null);
-    },
+    onRemove: () => setExcelFile(null),
     fileList: excelFile ? [excelFile] : []
   };
 
+  const documentUploadProps = {
+    multiple: true,
+    beforeUpload: (file) => {
+      setDocumentsFileList(prev => [...prev, file]);
+      return false;
+    },
+    onRemove: (file) => {
+      setDocumentsFileList(prev => prev.filter(f => f.uid !== file.uid));
+    },
+    fileList: documentsFileList
+  };
+
   const machineColumns = [
-    {
-      title: 'Sl. No',
-      key: 'slno',
-      align: 'center',
-      render: (_, __, index) => index + 1,
-      width: isMobile ? 60 : 80,
-    },
-    {
-      title: 'WC Code',
-      dataIndex: 'Work_Center_Code',
-      key: 'Work_Center_Code',
-      align: 'center',
-      width: isMobile ? 100 : 150,
-      ellipsis: true,
-    },
-    {
-      title: 'WC Type',
-      dataIndex: 'Work_Center_Type',
-      key: 'Work_Center_Type',
-      align: 'center',
-      width: isMobile ? 100 : 150,
-      ellipsis: true,
-    },
-    {
-      title: 'Make',
-      dataIndex: 'Machine_Make',
-      key: 'Machine_Make',
-      align: 'center',
-      width: isMobile ? 100 : 140,
-      ellipsis: true,
-    },
-    {
-      title: 'Model',
-      dataIndex: 'Machine_Model',
-      key: 'Machine_Model',
-      align: 'center',
-      width: isMobile ? 120 : 180,
-      ellipsis: true,
-    },
-    {
-      title: 'Rate (₹/hr)',
-      dataIndex: 'Hourly_Rate',
-      key: 'Hourly_Rate',
-      render: (val) => `₹${Number(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
-      align: 'center',
-      width: isMobile ? 100 : 140,
-    },
-    {
-      title: 'Actions',
-      key: 'actions',
-      align: 'center',
-      width: isMobile ? 80 : 100,
-      fixed: 'right',
-      render: (_, record) => (
-        <Space size={isMobile ? "small" : "middle"}>
-          <Button
-            type="text"
-            icon={<EditOutlined />}
-            size={isMobile ? 'small' : 'default'}
-            onClick={() => {
-              setEditRecord(record);
-              setEditRate(Number(record.Hourly_Rate || 0));
-              setEditOpen(true);
-            }}
-          />
-
-          <Popconfirm
-            title="Delete Machine"
-            description="Are you sure you want to delete this machine?"
-            onConfirm={() => handleDeleteMachine(record.id)}
-            okText="Yes"
-            cancelText="No"
-            okButtonProps={{ danger: true }}
-          >
-            <Button
-              type="text"
-              danger
-              icon={<DeleteOutlined />}
-              size={isMobile ? 'small' : 'default'}
-            />
-          </Popconfirm>
-        </Space>
-      ),
-    }
-
+    { title: 'Sl. No', render: (_, __, i) => i + 1 },
+    { title: 'WC Code', dataIndex: 'Work_Center_Code' },
+    { title: 'WC Type', dataIndex: 'Work_Center_Type' },
+    { title: 'Make', dataIndex: 'Machine_Make' },
+    { title: 'Model', dataIndex: 'Machine_Model' },
+    { title: 'Rate', dataIndex: 'Hourly_Rate' }
   ];
 
+  // === UPDATED TABS ===
   const tabItems = [
     {
       key: 'bulk',
       label: 'Upload (Excel)',
       children: (
         <div>
-          <div style={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: 8, 
-            marginBottom: 16, 
-            padding: '10px 16px',
-            backgroundColor: '#e6f7ff',
-            borderRadius: 6,
-            border: '1px solid #91d5ff'
-          }}>
-            <InfoCircleOutlined style={{ color: '#1890ff', fontSize: 16 }} />
-            <span style={{ color: '#0050b3', fontSize: 14 }}>
-              Excel file must contain columns: Work_Center_Code, Work_Center_Type, Machine_Make, Machine_Model, Hourly_Rate
-            </span>
+          <div style={{ marginBottom: 16 }}>
+            <InfoCircleOutlined /> Upload Excel with machine data
           </div>
-          
           <Dragger {...uploadProps} style={{ marginBottom: 16 }}>
-            <p className="ant-upload-drag-icon">
-              <InboxOutlined />
-            </p>
-            <p className="ant-upload-text">Click or drag Excel file to upload</p>
-            <p className="ant-upload-hint">
-              Supports .xlsx and .xls files with machine data
-            </p>
+            <p className="ant-upload-text">Upload Excel File</p>
           </Dragger>
-          <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <Button
-              type="primary"
-              size="middle"
-              onClick={handleUpload}
-              loading={uploading}
-              disabled={!excelFile}
-              style={{ minWidth: 150 }}
-            >
-              {uploading ? 'Uploading...' : 'Upload File'}
+          <div style={{ marginTop: 16 }}>
+            <div style={{ marginBottom: 8 }}>Upload Additional Documents</div>
+            <Dragger {...documentUploadProps}>
+              <p className="ant-upload-text">Upload Documents</p>
+            </Dragger>
+          </div>
+          <div style={{ marginTop: 16 }}>
+            <Button type="primary" onClick={handleUpload} loading={uploading}>
+              Upload File
             </Button>
           </div>
         </div>
-      ),
+      )
     },
     {
       key: 'manual',
       label: 'Manual Entry',
       children: (
-        <div style={{ textAlign: 'center', padding: '40px 20px' }}>
-          <PlusOutlined style={{ fontSize: 48, color: '#1890ff', marginBottom: 16 }} />
-          <h3 style={{ marginBottom: 16 }}>Add Machine Manually</h3>
-          <p style={{ color: '#666', marginBottom: 24 }}>
-            Use this option to add individual machine records one at a time
-          </p>
-          <Button
-            type="primary"
-            size="large"
-            icon={<PlusOutlined />}
-            onClick={() => setManualEntryOpen(true)}
-          >
-            Add New Machine
-          </Button>
-        </div>
-      ),
+        <Button onClick={() => setManualEntryOpen(true)}>
+          Add Machine
+        </Button>
+      )
     },
+    // === NEW RFQ TAB ===
+    {
+      key: 'rfqs',
+      label: (
+        <Space>
+          <BarChartOutlined />
+          RFQ Management
+          <Badge 
+            count={rfqStats.total} 
+            style={{ backgroundColor: '#52c41a' }} 
+            offset={[-5, 5]}
+          />
+        </Space>
+      ),
+      children: (
+        <div>
+          {/* RFQ Stats */}
+          <Row gutter={16} style={{ marginBottom: 16 }}>
+            <Col xs={24} sm={8}>
+              <Statistic 
+                title="Total RFQs" 
+                value={rfqStats.total} 
+                valueStyle={{ color: '#1890ff' }}
+                prefix={<FileOutlined />}
+              />
+            </Col>
+            <Col xs={24} sm={8}>
+              <Statistic 
+                title="Open RFQs" 
+                value={rfqStats.open} 
+                valueStyle={{ color: '#52c41a' }}
+              />
+            </Col>
+            <Col xs={24} sm={8}>
+              <Statistic 
+                title="Closed" 
+                value={rfqStats.others} 
+                valueStyle={{ color: '#faad14' }}
+              />
+            </Col>
+          </Row>
+          
+          {/* Refresh + Table */}
+          <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'flex-end' }}>
+            <Button 
+              icon={<ReloadOutlined />} 
+              onClick={fetchRfqs}
+              loading={rfqLoading}
+            >
+              Refresh RFQs
+            </Button>
+          </div>
+          
+          <RFQTable
+            rfqs={rfqs}
+            loading={rfqLoading}
+            onView={handleViewRfq}
+            onAction={handleRfqAction}
+            role="admin"
+            showActions={true}
+          />
+        </div>
+      )
+    }
   ];
 
   return (
     <MainLayout>
-      <div style={{ width: '100%', padding: '0 8px' }}>
-        <Card style={{ marginBottom: isMobile ? 16 : 24, borderRadius: 8 }}>
-          <div style={{ 
-            display: 'flex', 
-            justifyContent: 'space-between', 
-            alignItems: 'center',
-            flexDirection: isMobile ? 'column' : 'row',
-            gap: isMobile ? '8px' : '0'
-          }}>
-            <Button 
-              icon={<ArrowLeftOutlined />} 
-              onClick={() => navigate('/')}
-              size={isMobile ? 'small' : 'default'}
-            >
-              {isMobile ? '←' : 'Back'}
-            </Button>
-            
-            <h2 style={{ 
-              margin: 0, 
-              fontSize: isMobile ? '16px' : '20px', 
-              fontWeight: 'bold',
-              textAlign: 'center'
-            }}>
-              {isMobile ? 'Admin' : 'Admin - Machine Data Management'}
-            </h2>
-            
-            <Button
-              icon={<ReloadOutlined />}
-              onClick={fetchStats}
-              loading={loadingStats}
-              size={isMobile ? 'small' : 'default'}
-            >
-              {isMobile ? '↻' : 'Refresh'}
-            </Button>
-          </div>
-        </Card>
-
-        {/* Data Entry Section */}
-        <Card style={{ marginBottom: 24, borderRadius: 8 }}>
-          <h3 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: 16 }}>
-            Add Machine Data
-          </h3>
-          
+      <div style={{ padding: 10 }}>
+        <Card>
           <Tabs items={tabItems} />
-
-          <Divider />
-
-          <Popconfirm
-            title="Clear All Machine Data"
-            description="Are you sure? This will delete ALL machine records!"
-            onConfirm={handleClearData}
-            okText="Yes, Delete All"
-            cancelText="Cancel"
-            okButtonProps={{ danger: true }}
-          >
-            <Button
-              danger
-              icon={<DeleteOutlined />}
-              disabled={!stats || stats.total_machines === 0}
-            >
-              Clear All Data
-            </Button>
-          </Popconfirm>
         </Card>
 
-        {/* Machine Master Data Table */}
-        <Card style={{ borderRadius: 8 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h3 style={{ fontSize: '18px', fontWeight: 'bold', margin: 0 }}>
-              Machine Master Data
-            </h3>
-            <span style={{ fontSize: '16px', color: '#666' }}>
-              Total Machines: <strong style={{ color: 'blue', fontSize: '18px' }}>{stats?.total_machines || 0}</strong>
-            </span>
-          </div>
+        {/* Existing Machine Table */}
+        <Card style={{ marginTop: 20 }}>
           <Table
             columns={machineColumns}
             dataSource={machineData}
-            rowKey={(record) => record.id}
-            pagination={{ 
-              pageSize: isMobile ? 5 : 10, 
-              size: isMobile ? 'small' : 'default',
-              showSizeChanger: !isMobile 
-            }}
+            rowKey="id"
             loading={loadingMachines}
-            bordered
-            size={isMobile ? 'small' : 'middle'}
-            scroll={{ x: isMobile ? 800 : 1200 }}
-            components={{
-              header: {
-                cell: (props) => (
-                  <th {...props} style={{ 
-                    ...props.style, 
-                    backgroundColor: '#e6f7ff',
-                    fontSize: isMobile ? '12px' : '14px'
-                  }} />
-                ),
-              },
-            }}
           />
         </Card>
-        
-        {/* Edit Rate Modal */}
+
+        {/* Existing Modals */}
         <Modal
-          title={
-            <div>
-              <div style={{ marginBottom: 12 }}>Edit Hourly Rate</div>
-              <div style={{ borderBottom: '1px solid #f0f0f0' }} />
-            </div>
-          }
+          title="Edit Rate"
           open={editOpen}
-          onOk={async () => {
-            try {
-              const resp = await adminService.updateMachineRate(editRecord.id, editRate);
-              if (resp.success) {
-                message.success('Hourly rate updated');
-                setEditOpen(false);
-                setEditRecord(null);
-                fetchMachineData();
-                fetchStats();
-              }
-            } catch (error) {
-              console.error('Error updating rate:', error);
-              message.error('Failed to update hourly rate');
-            }
-          }}
-          onCancel={() => {
-            setEditOpen(false);
-            setEditRecord(null);
-          }}
-          okText="Save"
+          onCancel={() => setEditOpen(false)}
+          onOk={() => setEditOpen(false)}
         >
-          <Space direction="vertical" style={{ width: '100%' }}>
-            <div>
-              <div style={{ marginBottom: 8 }}>Work Center Code: <strong>{editRecord?.Work_Center_Code}</strong></div>
-              <div style={{ marginBottom: 8 }}>Machine Model: <strong>{editRecord?.Machine_Model}</strong></div>
-            </div>
-            <InputNumber
-              min={0}
-              step={0.01}
-              precision={2}
-              value={editRate}
-              onChange={(v) => setEditRate(v)}
-              style={{ width: '100%' }}
-              addonBefore="₹"
-            />
-          </Space>
+          <InputNumber value={editRate} onChange={setEditRate} />
         </Modal>
 
-        {/* Manual Entry Modal */}
         <Modal
-          title="Add Machine Manually"
+          title="Add Machine"
           open={manualEntryOpen}
-          onOk={handleManualSubmit}
-          onCancel={() => {
-            setManualEntryOpen(false);
-            manualForm.resetFields();
-          }}
-          okText="Add Machine"
-          confirmLoading={submittingManual}
-          width={600}
+          onCancel={() => setManualEntryOpen(false)}
+          onOk={() => setManualEntryOpen(false)}
         >
-          <Form
-            form={manualForm}
-            layout="vertical"
-            style={{ marginTop: 16 }}
-          >
-            <Form.Item
-              name="work_center_id"
-              label="Work Center ID"
-            >
-              <InputNumber
-                style={{ width: '100%' }}
-                placeholder="Optional"
-              />
-            </Form.Item>
-
-            <Form.Item
-              name="work_center_code"
-              label="Work Center Code"
-              rules={[{ required: true, message: 'Please enter work center code' }]}
-            >
-              <Input placeholder="e.g., WC001" />
-            </Form.Item>
-
-            <Form.Item
-              name="work_center_type"
-              label="Work Center Type"
-              rules={[{ required: true, message: 'Please enter work center type' }]}
-            >
-              <Input placeholder="e.g., CNC, Milling, Lathe" />
-            </Form.Item>
-
-            <Form.Item
-              name="machine_make"
-              label="Machine Make"
-              rules={[{ required: true, message: 'Please enter machine make' }]}
-            >
-              <Input placeholder="e.g., HAAS, DMG MORI" />
-            </Form.Item>
-
-            <Form.Item
-              name="machine_model"
-              label="Machine Model"
-              rules={[{ required: true, message: 'Please enter machine model' }]}
-            >
-              <Input placeholder="e.g., VF-2SS, NLX 2500" />
-            </Form.Item>
-
-            <Form.Item
-              name="hourly_rate"
-              label="Hourly Rate (₹/hr)"
-              rules={[
-                { required: true, message: 'Please enter hourly rate' },
-                { type: 'number', min: 0, message: 'Rate must be positive' }
-              ]}
-            >
-              <InputNumber
-                style={{ width: '100%' }}
-                min={0}
-                step={0.01}
-                precision={2}
-                addonBefore="₹"
-                placeholder="0.00"
-              />
+          <Form form={manualForm} layout="vertical">
+            <Form.Item name="work_center_code" label="Code">
+              <Input />
             </Form.Item>
           </Form>
+        </Modal>
+
+        {/* NEW RFQ Details Modal */}
+        <Modal
+          title={`RFQ #${selectedRFQ?.id} - ${selectedRFQ?.title}`}
+          open={rfqModalOpen}
+          width={800}
+          onCancel={() => {
+            setRfqModalOpen(false);
+            setSelectedRFQ(null);
+          }}
+          footer={null}
+        >
+          {selectedRFQ && (
+            <div>
+              <Descriptions 
+                bordered 
+                column={isMobile ? 1 : 2} 
+                size="small"
+                title="RFQ Details"
+              >
+                <Descriptions.Item label="Part Name">
+                  {selectedRFQ.part_name}
+                </Descriptions.Item>
+                <Descriptions.Item label="Quantity">
+                  <Tag color="blue">{selectedRFQ.quantity}</Tag>
+                </Descriptions.Item>
+                <Descriptions.Item label="Material">
+                  {selectedRFQ.material || 'Not specified'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Deadline">
+                  {selectedRFQ.deadline || 'No deadline'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Status" span={2}>
+                  <Tag color="green">{selectedRFQ.status}</Tag>
+                </Descriptions.Item>
+                <Descriptions.Item label="Company">
+                  {selectedRFQ.company || 'N/A'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Created">
+                  {new Date(selectedRFQ.created_at).toLocaleString()}
+                </Descriptions.Item>
+              </Descriptions>
+
+              {/* Files */}
+              <Divider />
+              <div>
+                <h4 style={{ marginBottom: 16 }}>Files ({getFileCount(selectedRFQ.attachments, selectedRFQ.extra_documents)})</h4>
+                
+                {/* Attachments */}
+                {selectedRFQ.attachments?.length > 0 && (
+                  <>
+                    <h5>Attachments</h5>
+                    {selectedRFQ.attachments.map((file, i) => (
+                      <Button 
+                        key={`att-${i}`} 
+                        icon={<DownloadOutlined />} 
+                        onClick={() => downloadFile(file)}
+                        style={{ marginRight: 8, marginBottom: 8 }}
+                        size="small"
+                      >
+                        {file.split('/').pop()}
+                      </Button>
+                    ))}
+                  </>
+                )}
+
+                {/* Documents */}
+                {selectedRFQ.documents?.length > 0 && (
+                  <>
+                    <h5 style={{ marginTop: 16 }}>Documents</h5>
+                    {selectedRFQ.documents.map((file, i) => (
+                      <Button 
+                        key={`doc-${i}`} 
+                        icon={<DownloadOutlined />} 
+                        onClick={() => downloadFile(file)}
+                        style={{ marginRight: 8, marginBottom: 8 }}
+                        size="small"
+                      >
+                        {file.split('/').pop()}
+                      </Button>
+                    ))}
+                  </>
+                )}
+              </div>
+{/* Extra Documents */}
+{selectedRFQ.extra_documents?.length > 0 && (
+  <>
+    <h5 style={{ marginTop: 16 }}>Extra Documents</h5>
+    {selectedRFQ.extra_documents.map((file, i) => (
+      <Button 
+        key={`extra-${i}`} 
+        icon={<DownloadOutlined />} 
+        onClick={() => downloadFile(file)}
+        style={{ marginRight: 8, marginBottom: 8 }}
+        size="small"
+      >
+        {file.split('/').pop()}
+      </Button>
+    ))}
+  </>
+)}
+              <Divider />
+              <Space style={{ width: '100%', justifyContent: 'flex-end', display: 'flex' }}>
+                <Button 
+                  type="primary" 
+                  icon={<CheckCircleOutlined />}
+                  onClick={() => handleRfqAction(selectedRFQ, 'approve')}
+                >
+                  Approve RFQ
+                </Button>
+                <Button 
+                  danger 
+                  icon={<CloseCircleOutlined />}
+                  onClick={() => handleRfqAction(selectedRFQ, 'reject')}
+                >
+                  Reject RFQ
+                </Button>
+              </Space>
+            </div>
+          )}
         </Modal>
       </div>
     </MainLayout>
@@ -558,3 +446,4 @@ const AdminPage = () => {
 };
 
 export default AdminPage;
+

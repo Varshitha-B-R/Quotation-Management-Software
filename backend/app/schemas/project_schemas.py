@@ -6,7 +6,7 @@ Schemas updated to match restructured database
 """
 from pydantic import BaseModel, Field
 from typing import List, Optional
-from datetime import datetime
+from datetime import datetime, date
 
 # ========================================
 # OPERATION SCHEMAS
@@ -198,3 +198,114 @@ class SuccessResponse(BaseModel):
     success: bool = Field(True, description="Request success status")
     message: str = Field(..., description="Success message")
     data: Optional[dict] = Field(None, description="Response data")
+
+
+from pydantic import EmailStr
+
+class UserCreate(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=6, max_length=72)
+    role: str
+    company: Optional[str] = None
+    
+    
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=6, max_length=72)
+
+
+class SubmittedRFQBase(BaseModel):
+    title: str
+    part_name: str
+    quantity: int
+    material: Optional[str] = None
+    deadline: Optional[str] = None
+    description: Optional[str] = None
+    specifications: Optional[str] = None
+   
+    company: Optional[str]
+    attachments: Optional[List[str]] = []
+    buyer_id: Optional[int]=None
+    manufacturer: Optional[str] = None
+    extra_documents: Optional[List[str]] = []
+ 
+class SubmittedRFQCreate(SubmittedRFQBase):
+    pass
+
+class BuyerStats(BaseModel):
+    my_rfqs: int
+    new_quotes: int
+    rfqs_to_award: int
+
+
+class SubmittedRFQResponse(SubmittedRFQBase):
+    id: int
+    status: str
+    created_at: datetime
+
+    
+
+class RFQCreate(BaseModel):
+    title: str
+    part_name: str
+    quantity: int
+    material: str
+    deadline: str
+    description: str
+
+
+
+
+
+class NotificationBase(BaseModel):
+    user_id: int
+    message: str
+    rfq_id: Optional[int] = None
+    quote_id: Optional[int] = None
+    is_read: Optional[bool] = False
+
+
+# ===============================
+# 🔹 CREATE SCHEMA (POST)
+# ===============================
+class NotificationCreate(NotificationBase):
+    pass
+
+
+# ===============================
+# 🔹 UPDATE SCHEMA (PATCH/PUT)
+# ===============================
+class NotificationUpdate(BaseModel):
+    is_read: Optional[bool] = None
+
+
+# ===============================
+# 🔹 RESPONSE SCHEMA (GET)
+# ===============================
+class NotificationOut(BaseModel):
+    id: int
+    user_id: int
+    message: str
+    rfq_id: Optional[int]
+    quote_id: Optional[int]
+    is_read: bool
+    created_at: datetime
+
+    class Config:
+        orm_mode = True
+
+
+# ===============================
+# 🔹 WITH QUOTE DETAILS (OPTIONAL)
+# ===============================
+class QuoteMini(BaseModel):
+    id: int
+    file_path: Optional[str]   # ✅ FIXED
+
+    class Config:
+        orm_mode = True
+
+
+class NotificationWithQuote(NotificationOut):
+    quote: Optional[QuoteMini] = None

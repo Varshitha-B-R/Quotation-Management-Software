@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+sqlalchemy==2.0.35
+psycopg2-binary==2.9.9
+python-multipart
+pydantic-settings>=2.0.0
+passlib[bcrypt]
+PyPDF2==3.0.1
+trimesh[easy]
+numpy
+pdf2image
+python-dotenv
+alembic
+greenlet==3.1.1

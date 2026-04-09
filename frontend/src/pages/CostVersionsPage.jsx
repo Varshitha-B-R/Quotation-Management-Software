@@ -130,7 +130,7 @@ const CostVersionsPage = () => {
                   onClick={() => handleVersionClick(version.version_no)}
                   onMouseEnter={() => setHoveredCard(version.version_no)}
                   onMouseLeave={() => setHoveredCard(null)}
-                  bodyStyle={{ padding: 0 }}
+                  styles={{ body: { padding: 0 } }}
                   style={{
                     border: hoveredCard === version.version_no ? '2px solid #1890ff' : '1px solid #e8e8e8',
                     transition: 'all 0.3s ease',

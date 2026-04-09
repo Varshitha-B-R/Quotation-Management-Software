@@ -399,68 +399,7 @@ async def get_files_info(project_id: int, db: Session = Depends(get_db)):
         ]
     }
 
-@router.get("/{project_id}/files/{file_type}", summary="Download project file")
-async def download_file(
-    project_id: int, 
-    file_type: str,
-    db: Session = Depends(get_db)
-):
-    """
-    Download a specific file from project
-    file_type: 'oarc', '2d', '3d', or '3d-converted'
-    """
-    
-    # Handle 3d-converted separately
-    is_converted = file_type == '3d-converted'
-    actual_file_type = '3d' if is_converted else file_type
-    
-    project_file = db.query(ProjectFile).filter(
-        ProjectFile.project_id == project_id,
-        ProjectFile.file_type == actual_file_type
-    ).first()
-    
-    if not project_file:
-        raise HTTPException(status_code=404, detail="File not found")
-    
-    # Return converted 3D file if requested and available
-    if is_converted:
-        if not project_file.converted_data:
-            raise HTTPException(
-                status_code=404, 
-                detail="Converted 3D model not available. Please download the original file."
-            )
-        
-        return Response(
-            content=project_file.converted_data,
-            media_type="model/gltf-binary",
-            headers={
-                "Content-Disposition": f'inline; filename="{project_file.filename}.glb"',
-                "Access-Control-Allow-Origin": "*",
-                "Cache-Control": "no-cache"
-            }
-        )
-    
-    # Determine proper media type
-    media_type = project_file.mime_type or "application/octet-stream"
-    
-    # For PDFs, use inline disposition to allow viewing in browser
-    if file_type in ['oarc', '2d'] and project_file.filename.lower().endswith('.pdf'):
-        media_type = "application/pdf"
-        disposition = f'inline; filename="{project_file.filename}"'
-    else:
-        disposition = f'attachment; filename="{project_file.filename}"'
-    
-    # Return original file
-    return Response(
-        content=project_file.file_data,
-        media_type=media_type,
-        headers={
-            "Content-Disposition": disposition,
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Expose-Headers": "Content-Disposition",
-            "Cache-Control": "no-cache"
-        }
-    )
+
 
 
 @router.delete("/{project_id}", summary="Delete project")

@@ -4,6 +4,10 @@ import { PlusOutlined, SearchOutlined, CalendarOutlined, DeleteOutlined, Setting
 import { useNavigate } from 'react-router-dom';
 import MainLayout from '../components/MainLayout';
 import { projectService } from '../services/api';
+import {
+  FaUser
+} from "react-icons/fa";
+
 
 const { Search } = Input;
 const { Text, Title } = Typography;
@@ -99,6 +103,15 @@ const Dashboard = () => {
               >
                 Admin Panel
               </Button>
+              
+               <Button 
+                icon={<FaUser/>}
+                onClick={() => navigate('/customer-requirements')}
+                size="large"
+              >
+                Customer Requirements
+              </Button>
+              
               <Button 
                 type="primary" 
                 icon={<PlusOutlined />} 
@@ -142,7 +155,7 @@ const Dashboard = () => {
                   onClick={() => navigate(`/project/${item.id}`)}
                   onMouseEnter={() => setHoveredCard(item.id)}
                   onMouseLeave={() => setHoveredCard(null)}
-                  bodyStyle={{ padding: 0 }}
+                  styles={{ body: { padding: 0 } }}
                   style={{
                     border: hoveredCard === item.id ? '2px solid #1890ff' : '1px solid #e8e8e8',
                     transition: 'all 0.3s ease',

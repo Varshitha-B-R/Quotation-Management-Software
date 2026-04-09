@@ -8,7 +8,7 @@ Includes support for:
 - Cost Versioning
 - Miscellaneous Costs
 """
-from sqlalchemy import Column, Integer, String, DateTime, Text, LargeBinary, ForeignKey, Float, JSON
+from sqlalchemy import Column, Integer, String, DateTime, Text, LargeBinary, ForeignKey, Float, JSON, ARRAY, TIMESTAMP, Boolean, func
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship
 from datetime import datetime
@@ -177,6 +177,12 @@ class ProjectCostSummary(Base):
         return f"<ProjectCostSummary(project={self.project_id}, v{self.version_no}, op={self.operational_cost}, misc={self.miscellaneous_cost}, total={self.total_cost})>"
 
 
+
+
+
+
+
+
 class MiscellaneousCost(Base):
     """Store miscellaneous costs for each project version"""
     __tablename__ = "miscellaneous_costs"
@@ -199,3 +205,73 @@ class MiscellaneousCost(Base):
     
     def __repr__(self):
         return f"<MiscellaneousCost(project={self.project_id}, v{self.version_no}, type={self.cost_type}, value={self.cost_value})>"
+    
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String(255), nullable=False, unique=True, index=True)
+    password = Column(String(255), nullable=False)
+    role = Column(String(50), nullable=False)
+    company = Column(String(255))
+    
+
+class SubmittedRFQ(Base):
+    __tablename__ = "submitted_rfqs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String)
+    part_name = Column(String)
+    quantity = Column(Integer)
+    material = Column(String)
+    deadline = Column(String)
+    description = Column(String)
+    specifications = Column(Text)
+    attachments = Column(ARRAY(String))
+    extra_documents = Column(ARRAY(String))
+    status = Column(String, default="active")
+    created_at = Column(TIMESTAMP, server_default=func.now())
+    buyer_id = Column(Integer, ForeignKey("users.id"))
+    buyer = relationship("User", backref="rfqs")
+    quotes = relationship("Quote", back_populates="rfq")
+    manufacturer = Column(String, nullable=False)
+
+class Quote(Base):
+    """Merged Quote model for RFQ responses (fixed duplicate)"""
+    __tablename__ = "quotes"
+    __table_args__ = {"extend_existing": True}
+
+    id = Column(Integer, primary_key=True, index=True)
+    rfq_id = Column(Integer, ForeignKey("submitted_rfqs.id"), nullable=False)
+    manufacturer_id = Column(Integer, ForeignKey("users.id"))
+    buyer_id = Column(Integer, ForeignKey("users.id"))
+    unit_price = Column(Float)
+    total_price = Column(Float)
+    status = Column(String, default="pending")  # pending, submitted, accepted, rejected
+    file_path = Column(String)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    
+    rfq = relationship("SubmittedRFQ", back_populates="quotes")
+    manufacturer = relationship("User", foreign_keys=[manufacturer_id])
+    buyer = relationship("User", foreign_keys=[buyer_id])
+
+class Notification(Base):
+    """Notification model for user alerts (fixed duplicate)"""
+    __tablename__ = "notifications"
+    __table_args__ = {"extend_existing": True}
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    quote_id = Column(Integer, ForeignKey("quotes.id"))
+    rfq_id = Column(Integer)
+    message = Column(Text, nullable=False)
+    is_read = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    
+    user = relationship("User")
+    quote = relationship("Quote")
+    
+    def __repr__(self):
+        return f"<Notification(id={self.id}, user={self.user_id}, read={self.is_read})>"
+

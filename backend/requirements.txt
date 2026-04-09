@@ -1,12 +1,17 @@
 fastapi
-uvicorn
-trimesh
-numpy
-sqlalchemy
-psycopg2-binary
+uvicorn[standard]
+sqlalchemy==2.0.35
+psycopg2-binary==2.9.9
 python-multipart
 pydantic-settings>=2.0.0
-PyPDF2>=3.0.0
-pandas>=2.0.0
-openpyxl>=3.1.0
-xlrd>=2.0.1
+passlib[bcrypt]
+PyPDF2==3.0.1
+trimesh[easy]
+numpy
+pdf2image
+python-dotenv
+alembic
+greenlet==3.1.1
+python-multipart
+# Removed problematic bcrypt==4.0.1 pin
+# passlib[bcrypt] will install compatible bcrypt>=4.1.0 + passlib>=2.1.0

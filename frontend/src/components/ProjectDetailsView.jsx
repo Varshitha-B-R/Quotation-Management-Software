@@ -181,11 +181,13 @@ const ProjectDetailsView = ({
                         marginBottom: 24,
                         height: isMobile ? '400px' : '700px'
                       }}
-                      bodyStyle={{ 
-                        height: '100%',
-                        display: 'flex', 
-                        flexDirection: 'column',
-                        padding: isMobile ? '16px' : '24px'
+                      styles={{ 
+                        body: {
+                          height: '100%',
+                          display: 'flex', 
+                          flexDirection: 'column',
+                          padding: isMobile ? '16px' : '24px'
+                        }
                       }}
                     >
                       <div style={{ marginBottom: 16, textAlign: 'center' }}>
@@ -267,11 +269,13 @@ const ProjectDetailsView = ({
                         display: 'flex',
                         flexDirection: 'column'
                       }}
-                      bodyStyle={{
-                        flex: 1,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        padding: isMobile ? '16px' : '20px'
+                      styles={{
+                        body: {
+                          flex: 1,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          padding: isMobile ? '16px' : '20px'
+                        }
                       }}
                     >
                       <h3 style={{ 
@@ -386,11 +390,13 @@ const ProjectDetailsView = ({
                         display: 'flex',
                         flexDirection: 'column'
                       }}
-                      bodyStyle={{
-                        flex: 1,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        padding: isMobile ? '16px' : '20px'
+                      styles={{
+                        body: {
+                          flex: 1,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          padding: isMobile ? '16px' : '20px'
+                        }
                       }}
                     >
                       <h3 style={{ 
@@ -585,7 +591,7 @@ const ProjectDetailsView = ({
           flexDirection: isMobile ? 'column' : 'row',
           gap: isMobile ? '8px' : '0'
         }}>
-          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/')}>
+          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/dashboard')}>
             {isMobile ? '←' : 'Back'}
           </Button>
           {project.project_name && (

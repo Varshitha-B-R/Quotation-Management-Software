@@ -6,7 +6,7 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     
     # Database
-    DATABASE_URL: str = "postgresql+psycopg2://postgres:1234@localhost:5432/cost_estimation"
+    DATABASE_URL: str = "postgresql+psycopg2://postgres:varshitha@localhost:5432/cost_estimation_db"
     
     # File Upload Settings
     MAX_FILE_SIZE: int = 100 * 1024 * 1024  # 100MB
@@ -15,3 +15,4 @@ class Settings(BaseSettings):
         case_sensitive = True
 
 settings = Settings()
+

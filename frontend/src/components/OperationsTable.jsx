@@ -17,9 +17,13 @@ const OperationsTable = ({
   const screens = useBreakpoint();
   const isMobile = !screens.md;
   const isTablet = !screens.lg;
+  const tablePadding = isMobile ? '8px 12px' : '12px 16px';
   const operationsTableHeaderStyle = {
     backgroundColor: '#e6f7ff',
-    padding: isMobile ? '8px' : '12px',
+    paddingLeft: tablePadding.split(' ')[1],
+    paddingRight: tablePadding.split(' ')[1],
+    paddingTop: tablePadding.split(' ')[0],
+    paddingBottom: tablePadding.split(' ')[0],
     fontWeight: '600',
     fontSize: isMobile ? '11px' : '14px',
     textAlign: 'center',
@@ -29,7 +33,10 @@ const OperationsTable = ({
   };
 
   const operationsTableCellStyle = {
-    padding: isMobile ? '8px' : '12px',
+    paddingLeft: tablePadding.split(' ')[1],
+    paddingRight: tablePadding.split(' ')[1],
+    paddingTop: tablePadding.split(' ')[0],
+    paddingBottom: tablePadding.split(' ')[0],
     border: '1px solid #f0f0f0',
     textAlign: 'center',
     whiteSpace: 'normal',

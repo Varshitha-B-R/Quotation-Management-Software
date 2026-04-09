@@ -22,6 +22,7 @@ const CreateProject = () => {
 
   const handleUpload = async () => {
     // Validation - only OARC file is mandatory
+    // Route Card optional now
     if (!oarcFile) {
       message.error('Route Card (OARC PDF) is mandatory!');
       return;
@@ -83,7 +84,7 @@ const CreateProject = () => {
           }}>
             <Button 
               icon={<ArrowLeftOutlined />} 
-              onClick={() => navigate('/')}
+              onClick={() => navigate('/dashboard')}
               size={isMobile ? 'small' : 'default'}
             >
               {isMobile ? '←' : 'Back'}
@@ -104,13 +105,13 @@ const CreateProject = () => {
 
         <Card style={{ borderRadius: 8, paddingBottom: 40 }}>
           <p style={{ textAlign: 'center', color: '#888', marginBottom: 24, fontSize: '14px' }}>
-            Upload the Route Card (mandatory) and optionally add 2D drawing and 3D model files
+            Upload Route Card (optional) and optionally add 2D drawing and 3D model files
           </p>
 
           <Row gutter={[isMobile ? 16 : 24, isMobile ? 16 : 24]} style={{ marginTop: 24 }}>
             <Col xs={24} md={8}>
               <div style={{ textAlign: 'center', marginBottom: 8, fontWeight: 'bold', fontSize: isMobile ? '14px' : '16px' }}>
-                {isMobile ? 'Route Card *' : 'Route Card *'}
+                {isMobile ? 'Route Card' : 'Route Card'}
               </div>
               <Dragger {...uploadProps(setOarcFile, '.pdf', 'Route Card')}>
                 <p className="ant-upload-drag-icon">

@@ -14,14 +14,18 @@ engine = create_engine(
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 def init_db():
-    """Initialize database - create all tables"""
-    Base.metadata.create_all(bind=engine)
-    print("Database tables created successfully!")
+    """Initialize database tables (safe)"""
+    try:
+        Base.metadata.create_all(bind=engine)
+        print("✓ Database tables created")
+    except Exception as e:
+        print(f"✗ Table creation failed: {e}")
 
 def get_db():
-    """Dependency to get database session"""
+    """Get DB session dependency"""
     db = SessionLocal()
     try:
         yield db
     finally:
         db.close()
+

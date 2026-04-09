@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+trimesh
+numpy
+sqlalchemy
+psycopg2-binary
+python-multipart
+pydantic-settings>=2.0.0
