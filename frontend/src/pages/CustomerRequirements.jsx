@@ -6,7 +6,7 @@ import {
 } from "antd";
 import {
   ArrowLeftOutlined, ReloadOutlined,
-  DownloadOutlined
+  DownloadOutlined, PlusOutlined
 } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import { rfqService } from "../services/api";
@@ -224,16 +224,25 @@ export default function CustomerRequirements() {
     <Title level={3}>RFQs ({rfqs.length})</Title>
   </div>
 
-  {/* RIGHT (empty for balance) */}
-  <div className="right">
-    <Button shape="circle"  onClick={() => navigate("/QuotationHistory")}>📜</Button>
+{/* RIGHT (empty for balance) */}
+<div className="right">
+  <Button 
+    type="primary" 
+    icon={<PlusOutlined />} 
+    size="large"
+    onClick={() => navigate('/create')}
+  >
+    Create Project
+  </Button>
 
-    <Button
-      shape="circle"
-      icon={<ReloadOutlined />}
-      onClick={fetchRfqs}
-    />
-  </div>
+  <Button shape="circle" onClick={() => navigate("/QuotationHistory")}>📜</Button>
+
+  <Button
+    shape="circle"
+    icon={<ReloadOutlined />}
+    onClick={fetchRfqs}
+  />
+</div>
 
 </Card>
       {/* TABLE */}
@@ -352,7 +361,7 @@ export default function CustomerRequirements() {
 .right {
   margin-left: auto;
   position: relative;
-  left:1050px;
+  left:1200px;
   display: flex;
   align-items: center;
   gap: 20px;

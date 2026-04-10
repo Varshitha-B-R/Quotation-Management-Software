@@ -37,19 +37,28 @@ export default function QuotationHistory() {
   const fetchHistory = async () => {
     try {
       setLoading(true);
+
       const userId = localStorage.getItem("user_id");
+
+      console.log("USER ID:", userId); // DEBUG
+
+      if (!userId) {
+        message.error("Session expired. Please login again.");
+        navigate("/login"); // 🔥 auto redirect
+        return;
+      }
 
       const res = await fetch(
         `http://127.0.0.1:8000/api/v1/send-quotation/${userId}`
       );
 
+      if (!res.ok) {
+        throw new Error("API failed");
+      }
+
       const result = await res.json();
 
-      if (Array.isArray(result)) {
-        setData(result);
-      } else {
-        setData([]);
-      }
+      setData(Array.isArray(result) ? result : []);
     } catch (err) {
       console.error(err);
       message.error("Failed to load quotation history");
@@ -58,6 +67,7 @@ export default function QuotationHistory() {
     }
   };
 
+  // ================= AUTO LOAD =================
   useEffect(() => {
     fetchHistory();
   }, []);
@@ -73,12 +83,22 @@ export default function QuotationHistory() {
 
   // ================= STATUS COLOR =================
   const getStatusColor = (status) => {
-    if (status === "Accepted") return "green";
-    if (status === "Rejected") return "red";
-    return "orange";
+    if (!status) return "orange";
+
+    const s = status.toLowerCase();
+
+    if (s === "accepted") return "green";
+    if (s === "rejected") return "red";
+    if (s === "submitted") return "orange";
+
+    return "default";
   };
 
-  // ================= FILE ICON =================
+  const formatStatus = (status) => {
+    if (!status) return "Submitted";
+    return status.charAt(0).toUpperCase() + status.slice(1);
+  };
+
   const getFileIcon = (file) => {
     if (!file) return <FileOutlined />;
     if (file.endsWith(".pdf")) return <FilePdfOutlined />;
@@ -87,19 +107,9 @@ export default function QuotationHistory() {
 
   // ================= TABLE =================
   const columns = [
-    {
-      title: "RFQ",
-      dataIndex: "rfq_id",
-      width: 80,
-    },
-    {
-      title: "Part",
-      dataIndex: "part_name",
-    },
-    {
-      title: "Company",
-      dataIndex: "company",
-    },
+    { title: "RFQ", dataIndex: "rfq_id", width: 80 },
+    { title: "Part", dataIndex: "part_name" },
+    { title: "Company", dataIndex: "company" },
     {
       title: "Qty",
       dataIndex: "quantity",
@@ -110,7 +120,7 @@ export default function QuotationHistory() {
       dataIndex: "status",
       render: (s) => (
         <Tag color={getStatusColor(s)}>
-          {s || "Sent"}
+          {formatStatus(s)}
         </Tag>
       ),
     },
@@ -155,29 +165,29 @@ export default function QuotationHistory() {
 
   return (
     <MainLayout>
-      {/* HEADER */}
-     <Card className="header-card">
-  <div className="header-left">
-    <Button
-      icon={<ArrowLeftOutlined />}
-      onClick={() => navigate("/customer-requirements")}
-    >
-      Back
-    </Button>
-  </div>
+      <Card className="header-card">
+        <div className="header-left">
+          <Button
+            icon={<ArrowLeftOutlined />}
+            onClick={() => navigate("/customer-requirements")}
+          >
+            Back
+          </Button>
+        </div>
 
-  <div className="header-center">
-    <Title level={4} style={{ margin: 0 }}>
-      Quotation History ({data.length})
-    </Title>
-  </div>
+        <div className="header-center">
+          <Title level={4} style={{ margin: 0 }}>
+            Quotation History ({data.length})
+          </Title>
+        </div>
 
-  <div className="header-right">
-    <Button icon={<ReloadOutlined />} onClick={fetchHistory} >Refresh</Button>
-  </div>
-</Card>
+        <div className="header-right">
+          <Button icon={<ReloadOutlined />} onClick={fetchHistory}>
+            Refresh
+          </Button>
+        </div>
+      </Card>
 
-      {/* TABLE */}
       <Card>
         {loading ? (
           <div className="center">
@@ -195,7 +205,6 @@ export default function QuotationHistory() {
         )}
       </Card>
 
-      {/* MODAL */}
       <Modal
         open={open}
         onCancel={() => setOpen(false)}
@@ -224,7 +233,7 @@ export default function QuotationHistory() {
 
               <Descriptions.Item label="Status">
                 <Tag color={getStatusColor(selected.status)}>
-                  {selected.status || "Sent"}
+                  {formatStatus(selected.status)}
                 </Tag>
               </Descriptions.Item>
 
@@ -235,7 +244,6 @@ export default function QuotationHistory() {
 
             <Divider />
 
-            {/* 2D/3D FILES */}
             <Title level={5}>2D / 3D Files</Title>
             {selected.attachments?.length ? (
               selected.attachments.map((f, i) => (
@@ -254,7 +262,6 @@ export default function QuotationHistory() {
 
             <Divider />
 
-            {/* DOCUMENTS */}
             <Title level={5}>Documents</Title>
             {selected.extra_documents?.length ? (
               selected.extra_documents.map((f, i) => (
@@ -273,7 +280,6 @@ export default function QuotationHistory() {
 
             <Divider />
 
-            {/* QUOTATION */}
             <Title level={5}>Quotation PDF</Title>
             <Button
               type="primary"
@@ -288,35 +294,15 @@ export default function QuotationHistory() {
         )}
       </Modal>
 
-      {/* STYLES */}
       <style>{`
-       .header-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.header-left {
-  flex: 1;
-  position: relative;
-  top: 30px;
-}
-
-.header-center {
-  flex: 1;
-  text-align: center;
-  position: relative;
-  left:500px;
-}
-
-.header-right {
-  flex: 1;
-  display: flex;
-  justify-content: flex-end;
-  position: relative;
-  left:900px;
-  bottom:30px;
-}
+        .header-card {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .header-left { flex: 1; position: relative; top: 30px; }
+        .header-center { flex: 1; text-align: center; position: relative; left:500px; }
+        .header-right { flex: 1; display: flex; justify-content: flex-end; position: relative; left:1050px; bottom:30px; }
       `}</style>
     </MainLayout>
   );

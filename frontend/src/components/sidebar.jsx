@@ -13,8 +13,7 @@ export default function Sidebar() {
   return (
     <>
       <div className="sidebar">
-        <h2 className="logo">CMTI</h2>
-
+       
         <NavLink to="/buyer" className="nav-link">
           <FaHome /> Dashboard
         </NavLink>
@@ -40,6 +39,8 @@ export default function Sidebar() {
           display: flex;
           flex-direction: column;
           min-height: 100vh;
+          position: fixed;
+          left: 0;
         }
 
         .logo {

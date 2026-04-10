@@ -9,6 +9,7 @@ Includes support for:
 - Miscellaneous Costs
 """
 from sqlalchemy import Column, Integer, String, DateTime, Text, LargeBinary, ForeignKey, Float, JSON, ARRAY, TIMESTAMP, Boolean, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship
 from datetime import datetime
@@ -229,7 +230,7 @@ class SubmittedRFQ(Base):
     description = Column(String)
     specifications = Column(Text)
     attachments = Column(ARRAY(String))
-    extra_documents = Column(ARRAY(String))
+    extra_documents = Column(JSON)
     status = Column(String, default="active")
     created_at = Column(TIMESTAMP, server_default=func.now())
     buyer_id = Column(Integer, ForeignKey("users.id"))

@@ -4,6 +4,7 @@ import MainLayout from "../components/MainLayout";
 import { ArrowLeftOutlined } from "@ant-design/icons";
 import { Button, Grid, Input, Modal, Descriptions, Tag, Divider, Typography, Table } from "antd";
 import api from "../services/api.js";
+import Sidebar from "../components/Sidebar";
 
 const { useBreakpoint } = Grid;
 const { Title, Text } = Typography;
@@ -19,8 +20,7 @@ export default function History() {
 
   const navigate = useNavigate();
   const screens = useBreakpoint();
-   
-    const isMobile = !screens.md;
+  const isMobile = !screens.md;
 
   const userId = Number(localStorage.getItem("user_id"));
 
@@ -117,30 +117,23 @@ export default function History() {
   };
 
   return (
-    <div className="layout">
-      <MainLayout>
+    <MainLayout>
+      <div className="layout">
+
+        <Sidebar />
+
         <div className="page">
           {/* HEADER */}
           <div className="header-row">
             <div className="left">
-              <Button 
-              icon={<ArrowLeftOutlined />} 
-              onClick={() => navigate('/buyer')}
-              size={isMobile ? 'small' : 'default'}
-            >
-              {isMobile ? '←' : 'Back'}
-            </Button>
+              
               <div className="header">
                 <h1>RFQ History</h1>
-                
               </div>
             </div>
 
             <div className="right">
-              <Button
-                type="primary"
-                onClick={() => navigate("/buyer")}
-              >
+              <Button type="primary" onClick={() => navigate("/buyer")}>
                 + Create RFQ
               </Button>
             </div>
@@ -218,8 +211,7 @@ export default function History() {
                   <Tag color="green">{selectedRFQ.status}</Tag>
                 </Descriptions.Item>
               </Descriptions>
-             
-              {/* FILES */}
+
               <Divider>Files</Divider>
               {renderFileTable()}
 
@@ -239,13 +231,14 @@ export default function History() {
         <style>{`
 .layout {
   display: flex;
-  min-height: 100vh;
-  background: #f5f7fb;
+  width: 100%;
+  padding: 35px;
 }
 
 .page {
-  padding: 25px 35px;
-  width: 100%;
+  flex: 1;
+  // padding: 25px 35px;
+  margin-left: 250px; /* ✅ only here */
 }
 
 .header-row {
@@ -253,13 +246,18 @@ export default function History() {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 25px;
-  background-color: lightyellow;
+
 }
 
 .left {
   display: flex;
   align-items: center;
   gap: 15px;
+}
+
+.header {
+  width: 100%;
+  text-align: center; /* ✅ fixed */
 }
 
 .search-bar {
@@ -311,12 +309,9 @@ export default function History() {
 .quotes {
   color: #2563eb;
 }
-  .header {
-  position: relative;
-  left: 450px;
-  }
         `}</style>
-      </MainLayout>
-    </div>
+
+      </div>
+    </MainLayout>
   );
 }

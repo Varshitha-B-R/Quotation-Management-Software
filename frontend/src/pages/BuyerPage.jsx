@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import MainLayout from "../components/MainLayout";
 import { FaBell, FaHistory } from "react-icons/fa";
+import Sidebar from "../components/Sidebar";
 
 export default function CreateRFQ() {
 
@@ -139,27 +140,13 @@ export default function CreateRFQ() {
     <MainLayout>
 
      <div className="main">
+    
+        <Sidebar />
+     
      
 
         <div className="page">
-          <div className="header1">
-            <h1>Buyer Dashboard</h1>
-         
-      
-
-       <div className="header-icons">
-    <FaHistory
-      className="icon"
-      onClick={() => navigate("/history")}
-    />
-    <FaBell
-      className="icon"
-      onClick={() => navigate("/notifications")}
-    />
-   </div>
           
-  </div>
-     
           <div className="header" style={{ marginBottom: "20px",textAlign: "center" }}>
             <h1>Create a New RFQ</h1>
             <p>Fill in the details below to request quotes from manufacturers</p>
@@ -295,16 +282,15 @@ export default function CreateRFQ() {
           min-height: 100vh;
         }
 
-        .main {
-          flex: 1;
-          display: flex;
-          flex-direction: column;
-        }
-
-        .page {
-          padding: 10px;
-        //   margin-left: 10px;
-        }
+       .main {
+  flex: 1;
+  display: flex;
+  MARGIN-LEFT: 250px; /* Adjust based on sidebar width */
+}
+       .page {
+  flex: 1;
+  padding: 10px;
+}
 
         .card {
           background: #fff;
@@ -413,7 +399,7 @@ export default function CreateRFQ() {
           border-radius: 6px;
           cursor: pointer;
           position: relative;
-          right: -250px;
+          right: -100px;
         }
 
         .submit:hover {
