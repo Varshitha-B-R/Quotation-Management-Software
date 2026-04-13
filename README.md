@@ -1,4 +1,4 @@
-\# Cost Estimation Management System
+\#Quotation Mangement system
 
 
 
@@ -7,6 +7,7 @@ This project contains:
 \- Frontend (React)
 
 \- Backend (FastAPI)
+\- Database (PostgreSql) 
 
 
 
@@ -20,7 +21,7 @@ This project contains:
 
 \## Developed by
 
-Sushmitha V
+Varshitha B R
 
 
 
