@@ -109,7 +109,7 @@ const Dashboard = () => {
                 onClick={() => navigate('/customer-requirements')}
                 size="large"
               >
-                Customer Requirements
+                Customer Requests
               </Button>
               
               <Button 

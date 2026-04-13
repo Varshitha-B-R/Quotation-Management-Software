@@ -361,7 +361,7 @@ export default function CustomerRequirements() {
 .right {
   margin-left: auto;
   position: relative;
-  left:1200px;
+  left:1000px;
   display: flex;
   align-items: center;
   gap: 20px;
